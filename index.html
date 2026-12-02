@@ -1468,11 +1468,8 @@ try {
         <span class="cp-txt"><strong>Backlog Report</strong><small>Reverse, return pending, backlog</small></span>
         <span class="cp-chev">›</span>
       </button>
-      <button class="cp-card" type="button" data-cp="cp-ops">
-        <span class="cp-ico"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M3.5 14.5h17M9.5 9.5v10M15 9.5v10"/></svg></span>
-        <span class="cp-txt"><strong>Operational Overview</strong><small>Conversion, 48 hours, returns, payment status</small></span>
-        <span class="cp-chev">›</span>
-      </button>
+      <!-- Operational Overview moved to Daily Ops Report -->
+      <span data-cp="cp-ops" hidden></span>
       <button class="cp-card" type="button" data-cp="cp-live">
         <span class="cp-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg></span>
         <span class="cp-txt"><strong>Live Performance Report</strong><small>Hub-wise live delivery, hold, return, pending</small></span>
@@ -1681,8 +1678,6 @@ try {
   </table>
 </div>
     </div>
-  <div class="cp-bottombar"><button class="cp-back cp-btn-home" type="button" data-dashboard title="Go to the main dashboard">&#8962; Back to Dashboard</button>
-  </div>
   </section>
 
   <section class="cp-view" id="cp-live" hidden>
@@ -1691,13 +1686,13 @@ try {
 .nlv{width:1865px;transform-origin:0 0;background:#fff}
 .nlv table{border-collapse:collapse;table-layout:fixed;width:1865px;font-family:'Oswald','Roboto Condensed','Liberation Sans Narrow','Arial Narrow',sans-serif;color:#000;margin:0}
 .nlv th,.nlv td{border:1px solid #000;text-align:center;padding:1px 2px;font-size:17px;line-height:1.15;white-space:nowrap;overflow:visible;vertical-align:middle}
-.nlv th.nlv-title{text-align:center;background:#0c343d;color:#fff;font-size:34px;font-weight:700;height:40px;padding:0 10px 7px;line-height:1;letter-spacing:.3px;border-right:1px solid #0c343d}
-.nlv th.nlv-clock{text-align:center;background:#0c343d;color:#fff;font-size:34px;font-weight:700;height:40px;padding:0 10px 7px;line-height:1;border-left:1px solid #0c343d}
-.nlv .nlv-h th{height:43px;background:#4c1130;color:#fff;font-weight:700;font-size:16px;line-height:1.1}
+.nlv th.nlv-title{text-align:center;background:#0c343d;color:#fff;font-size:36px;font-weight:700;height:52px;padding:0 10px 4px;line-height:1;vertical-align:middle;letter-spacing:.3px;border-right:1px solid #0c343d}
+.nlv th.nlv-clock{text-align:center;background:#0c343d;color:#fff;font-size:36px;font-weight:700;height:52px;padding:0 10px 4px;line-height:1;vertical-align:middle;border-left:1px solid #0c343d}
+.nlv .nlv-h th{height:62px;background:#4c1130;color:#fff;font-weight:700;font-size:18px;line-height:1.15}
 .nlv td.nlv-hub{background:#134f5c;color:#f3f3f3;font-weight:700}
-.nlv tbody td{background:#fff;font-size:17px;font-weight:400;height:23px}
-.nlv tfoot td{background:#b45f06;color:#fff;font-weight:700;font-size:21px;border-color:#000}
-.nlv input.nlv-cell{display:block;width:100%;min-width:0;height:21px;line-height:21px;border:0;background:transparent;text-align:center;font:inherit;color:inherit;outline:none;padding:0;margin:0}
+.nlv tbody td{background:#fff;font-size:19px;font-weight:400;height:36px}
+.nlv tfoot td{background:#b45f06;color:#fff;font-weight:700;font-size:22px;height:38px;border-color:#000}
+.nlv input.nlv-cell{display:block;width:100%;min-width:0;height:34px;line-height:34px;border:0;background:transparent;text-align:center;font:inherit;color:inherit;outline:none;padding:0;margin:0}
 .nlv input.nlv-cell:focus{background:#fff6c9;outline:1px dashed #b45f06}
 .nlv input.nlv-cell::placeholder{color:#bbb}
 .nlv-ck{display:inline-flex;align-items:center;justify-content:center;height:34px}
@@ -1821,7 +1816,7 @@ try {
   }
   function fit() {
     var w = $('nlv-fit'), r = $('nlv-report'); if (!w || !r || w.clientWidth < 50) return;
-    var s = Math.min(1.6, (w.clientWidth - 2) / 1865);
+    var s = (w.clientWidth - 1) / 1865;
     r.style.transform = 'scale(' + s + ')';
     w.style.height = (r.offsetHeight * s + 6) + 'px';
   }
@@ -1838,13 +1833,16 @@ try {
       } else rows = parseCSV(String(rd.result).replace(/^\uFEFF/, ''));
       if (!rows.length) return;
       var hd = rows[0].map(function (s) { return String(s).trim(); });
-      var si = hd.indexOf('Status'), hi = hd.indexOf('DeliveryHub');
+      function cn(x) { return String(x).toLowerCase().replace(/[\s_\-"']/g, ''); }
+      function fc(names) { for (var j = 0; j < hd.length; j++) if (names.indexOf(cn(hd[j])) >= 0) return j; return -1; }
+      function uq(x) { return String(x == null ? '' : x).replace(/^[\s"']+|[\s"']+$/g, '').trim(); }
+      var si = fc(['status', 'orderstatus', 'deliverystatus', 'consignmentstatus']), hi = fc(['deliveryhub', 'hub', 'hubname']);
       if (si < 0 || hi < 0) { alert('Status / DeliveryHub column not found in this file.'); return; }
       HUBS = hubLabels(); ensureCounts();
       HUBS.forEach(function (h) { KEYS.forEach(function (k) { counts[h][k] = 0; }); });
       for (var i = 1; i < rows.length; i++) {
         var r = rows[i]; if (r.length <= Math.max(si, hi)) continue;
-        var hub = String(r[hi] || '').trim(), k = MAP[String(r[si] || '').trim()];
+        var hub = uq(r[hi]), k = MAP[uq(r[si])];
         var hk = nk(hub), lab = null;
         CH.forEach(function (c) { if (!lab && c.keys[hk]) lab = c.label; });
         if (lab && k) counts[lab][k]++;
@@ -1856,6 +1854,7 @@ try {
   });
   window.addEventListener('resize', fit);
   document.addEventListener('click', function (e) {
+    if (e.target.closest && e.target.closest('.cp-view .cp-bottombar button')) setTimeout(fit, 0);
     if (e.target.closest && e.target.closest('[data-cp="cp-live"]')) setTimeout(function () { render(); tick(); fit(); }, 0);
   });
   setInterval(function () {
@@ -2102,8 +2101,7 @@ try {
   document.addEventListener("wheel", function (e) {
     if (!current || e.ctrlKey) return;                       /* ctrl + wheel is browser zoom / pinch */
     if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;     /* vertical scrolling: leave alone */
-    if (e.deltaX > 0) { e.preventDefault(); return; }    /* forward swipe: ignored */
-    var dir = -1;                                        /* back swipe */
+    var dir = e.deltaX > 0 ? 1 : -1;                     /* forward / back swipe */
     if (canScrollX(e.target, dir)) return;                   /* let a wide table scroll sideways first */
     e.preventDefault();                                      /* stop the browser's own back/forward swipe */
     if (Date.now() < swipeLock) return;
@@ -2115,6 +2113,21 @@ try {
     swipeAcc = 0;
     goRelative(dir);
   }, { passive: false });
+
+  /* Visible ‹ Previous / Next › buttons in every report view */
+  Array.prototype.forEach.call(document.querySelectorAll(".cp-view .cp-bottombar"), function (bar) {
+    function mk(txt, dir, title) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "cp-back"; b.textContent = txt; b.title = title;
+      b.addEventListener("click", function () { goRelative(dir); });
+      return b;
+    }
+    var wrap = document.createElement("span");
+    wrap.style.cssText = "display:inline-flex;gap:8px;margin-left:auto";
+    wrap.appendChild(mk("‹ Previous", -1, "Previous report"));
+    wrap.appendChild(mk("Next ›", 1, "Next report"));
+    bar.appendChild(wrap);
+  });
 
   /* Mouse side buttons: thumb Back = previous report, thumb Forward = next report */
   var sideLock = 0;
@@ -2143,12 +2156,12 @@ try {
     if (current) {
       if (e.key === "Escape") { if (inCell && e.target.blur) e.target.blur(); show(null); return; }
       if (e.altKey || e.shiftKey) return;
-      if (e.key !== "ArrowLeft") return;                /* only Back (←) is used; no forward */
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
       if (inCell && !mod) return;                 /* plain arrows move between table cells while editing */
       var i = views.findIndex(function (v) { return v.id === current; });
       if (i < 0) return;
       e.preventDefault();
-      open(views[(i - 1 + views.length) % views.length].id);
+      open(views[(i + (e.key === "ArrowRight" ? 1 : -1) + views.length) % views.length].id);
       return;
     }
     if (e.key === "Escape" && cpOpen && typeof closeClusterReport === "function") { e.preventDefault(); closeClusterReport(); return; }
@@ -2353,7 +2366,7 @@ function closeClusterReport() {
   if (m) m.classList.add('hidden');
   document.dispatchEvent(new CustomEvent('cp:reset'));   /* drop any open report view and its key/mouse handlers */
 }
-document.addEventListener('cp:dashboard', closeClusterReport);   /* "Back to Dashboard" inside a report */
+document.addEventListener('cp:dashboard', closeClusterReport);   /* "Back to Dashboard" inside a report */   /* "Back to Dashboard" inside a report */
 </script>
 <script>
 /* ---- Performance Comparison: live from the Daily Ops Closing Summary ---- */
@@ -11101,6 +11114,18 @@ html.nsd-light #nsdBar button{background:#f1f5f9;color:#0f172a;border-color:#cbd
 #ncr .ncr-card .s{color:var(--c-sub);font-size:12.5px}
 #ncr .ncr-card .ch{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:20px;line-height:1;color:var(--c-sub);background:var(--c-panel);transition:all .18s}
 #ncr .ncr-card:hover .ch{background:#1d546d;color:#fff;transform:translateX(2px)}
+#ncr .ncr-ops{all:unset;cursor:pointer;display:flex;align-items:center;gap:14px;background:var(--c-card);border:1px solid var(--c-line);border-radius:14px;padding:16px;box-shadow:var(--c-shadow);transition:transform .18s,box-shadow .18s,border-color .18s;box-sizing:border-box}
+#ncr .ncr-ops:hover,#ncr .ncr-ops:focus-visible{transform:translateY(-3px);border-color:#5f9598;box-shadow:0 10px 26px rgba(16,38,47,.16)}
+#ncr .ncr-ops:focus-visible{outline:2px solid #5f9598;outline-offset:2px}
+#ncr .ops-in-daily [data-cp-back]{display:none}
+#ncr .ops-in-daily{margin-top:14px}
+#ncr .ncr-ops .ic{flex:none;width:46px;height:46px;border-radius:12px;background:linear-gradient(135deg,#1d546d,#3f8a96);color:#fff;display:grid;place-items:center;box-shadow:0 4px 10px rgba(29,84,109,.35)}
+#ncr .ncr-ops .ic svg{width:26px;height:26px}
+#ncr .ncr-ops .tx{display:grid;gap:3px;flex:1;min-width:0}
+#ncr .ncr-ops .t{font-weight:700;font-size:15.5px;letter-spacing:-.005em}
+#ncr .ncr-ops .s{color:var(--c-sub);font-size:12.5px}
+#ncr .ncr-ops .ch{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:20px;line-height:1;color:var(--c-sub);background:var(--c-panel);transition:all .18s}
+#ncr .ncr-ops:hover .ch{background:#1d546d;color:#fff;transform:translateX(2px)}
 #ncr .ncr-modal{position:fixed;inset:0;z-index:99999;display:none;background:rgba(5,12,20,.88);align-items:center;justify-content:center;padding:14px}
 #ncr .ncr-modal.open{display:flex}
 #ncr .ncr-panel{background:var(--c-panel);border-radius:16px;max-width:100%;max-height:100%;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.5);min-width:min(360px,100%)}
@@ -11145,6 +11170,7 @@ document.addEventListener('keydown',function(e){var o=document.getElementById('d
 <button class="ncr-card" data-i="3" data-title="Agent Cap / Hub Health"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><span class="tx"><span class="t">Agent Cap / Hub Health</span><span class="s">Agent, cap, training, gap</span></span><span class="ch">&#8250;</span></button>
 <button class="ncr-card" data-i="4" data-title="LMH Report"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><path d="m3.29 7 8.71 5 8.71-5"/><path d="m7.5 4.27 9 5.15"/></svg></span><span class="tx"><span class="t">LMH Report</span><span class="s">Last mile hold ageing</span></span><span class="ch">&#8250;</span></button>
 <button class="ncr-card" data-i="5" data-title="Delivery Ageing Report"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 22h14"/><path d="M5 2h14"/><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/></svg></span><span class="tx"><span class="t">Delivery Ageing Report</span><span class="s">Delivery ageing 24/48/72/96 hrs</span></span><span class="ch">&#8250;</span></button>
+<button class="ncr-ops" type="button" data-ops="1" data-title="Operational Overview" title="Operational Overview"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M3.5 14.5h17M9.5 9.5v10M15 9.5v10"/></svg></span><span class="tx"><span class="t">Operational Overview</span><span class="s">Conversion, 48 hours, returns, payment status</span></span><span class="ch">&#8250;</span></button>
   </div>
 </div>
 <template id="ncr-t0"><table style="width:1583px"><colgroup><col style="width:200px"/><col style="width:135px"/><col style="width:105px"/><col style="width:95px"/><col style="width:125px"/><col style="width:100px"/><col style="width:150px"/><col style="width:145px"/><col style="width:66px"/><col style="width:66px"/><col style="width:66px"/><col style="width:66px"/><col style="width:66px"/><col style="width:66px"/><col style="width:66px"/><col style="width:66px"/></colgroup><tr style="height:36px"><td colspan="16" data-a="A1" data-o="1" style="background:#1D546D;color:#FFFFFF;font-family:'Lora',serif;font-size:16pt;font-weight:700;text-align:center;vertical-align:middle;white-space:normal;border-top:2px solid #FFFFFF;border-left:2px solid #FFFFFF;border-right:2px solid #FFFFFF;border-bottom:2px solid #FFFFFF">Narsingdi Cluster Morning Dispatch &amp; Van Update </td></tr>
@@ -11219,7 +11245,7 @@ document.addEventListener('keydown',function(e){var o=document.getElementById('d
   var root=document.getElementById('ncr');
   var modal=root.querySelector('.ncr-modal'),panel=root.querySelector('.ncr-panel'),body=root.querySelector('.ncr-body'),
       mt=root.querySelector('.ncr-bt h3'),sub=root.querySelector('.ncr-sub'),xb=root.querySelector('.ncr-x'),
-      pv=root.querySelector('.ncr-prev'),nx=root.querySelector('.ncr-next'),cards=root.querySelectorAll('.ncr-card');
+      pv=root.querySelector('.ncr-prev'),nx=root.querySelector('.ncr-next'),cards=root.querySelectorAll('.ncr-card,.ncr-ops');
   var today=new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
   root.querySelector('.ncr-today').textContent=today;
 
@@ -11511,7 +11537,7 @@ document.addEventListener('keydown',function(e){var o=document.getElementById('d
     }
   }
   function fit(){
-    if(current===null)return;
+    if(current===null||!tables[current])return;
     var t=tables[current];t.style.zoom=1;
     freeze(t);
     var avail=window.innerWidth-28-24;
@@ -11519,8 +11545,28 @@ document.addEventListener('keydown',function(e){var o=document.getElementById('d
     t.style.zoom=s;
     panel.style.width=Math.min(window.innerWidth-28,Math.max(360,Math.ceil(t.offsetWidth*s)+26))+'px';
   }
+  /* Operational Overview: its view lives in the Cluster Report; borrow it while this entry is shown */
+  var opsSec=document.getElementById('cp-ops'), opsAt=null;
+  function restoreOps(){
+    if(opsAt&&opsSec){opsSec.hidden=true;opsSec.classList.remove('ops-in-daily');opsAt.parent.insertBefore(opsSec,opsAt.next);opsAt=null;}
+  }
+  function showOps(i){
+    current=i;window.__ncrLast=i;lastBtn=cards[i];
+    mt.textContent=cards[i].dataset.title;
+    sub.textContent='Narsingdi Cluster \u00b7 '+today;
+    if(!opsAt&&opsSec)opsAt={parent:opsSec.parentNode,next:opsSec.nextSibling};
+    opsSec.hidden=false;opsSec.classList.add('ops-in-daily');
+    body.replaceChildren(opsSec);
+    panel.style.width=Math.min(window.innerWidth-28,1200)+'px';
+    modal.classList.add('open');body.scrollTop=0;body.scrollLeft=0;
+    var tr=document.querySelector('[data-cp="cp-ops"]');if(tr)tr.click();
+  }
   function show(i){
-    i=(i+N)%N;current=i;window.__ncrLast=i;lastBtn=cards[i];
+    i=(i+N)%N;
+    if(cards[i].hasAttribute('data-ops')){showOps(i);return;}
+    restoreOps();
+    modal.style.alignItems='';modal.style.paddingTop='';
+    current=i;window.__ncrLast=i;lastBtn=cards[i];
     mt.textContent=cards[i].dataset.title;
     sub.textContent='Narsingdi Cluster \u00b7 '+today;
     var __t=getTable(i);if(HS[i]){FILL(i,HS[i]);RECALC[i](HS[i]);}body.replaceChildren(__t);
@@ -11528,7 +11574,7 @@ document.addEventListener('keydown',function(e){var o=document.getElementById('d
     try{updateMissing()}catch(e){}
     fit();body.scrollTop=0;body.scrollLeft=0;
   }
-  function closeSec(){modal.classList.remove('open');current=null;if(lastBtn)lastBtn.focus();}
+  function closeSec(){restoreOps();modal.classList.remove('open');current=null;if(lastBtn)lastBtn.focus();}
   cards.forEach(function(b,i){b.addEventListener('click',function(){show(i);xb.focus();})});
   xb.addEventListener('click',closeSec);
   pv.addEventListener('click',function(){show(current-1)});
@@ -12495,7 +12541,7 @@ document.addEventListener('click', function (e) {
   /* element theke lock key bair kora */
   function keyOf(el) {
     var c, m;
-    if ((c = el.closest('.ncr-card[data-title]'))) return 'do:' + c.getAttribute('data-title');
+    if ((c = el.closest('.ncr-card[data-title],.ncr-ops[data-title]'))) return 'do:' + c.getAttribute('data-title');
     if ((c = el.closest('.cp-card[data-cp]')))     return 'cl:' + c.getAttribute('data-cp');
     if ((c = el.closest('[onclick]'))) {
       var oc = c.getAttribute('onclick') || '';
@@ -12571,7 +12617,7 @@ document.addEventListener('click', function (e) {
     var list = document.getElementById('rlList'); if (!list) return;
     var groups = [
       { k: 'rep:ageing', t: 'Ageing Report', kids: [['ag:pivot', 'Pivot view'], ['ag:delivery', 'Delivery Summary'], ['ag:receive', 'Parcel Receive Age'], ['ag:custom', 'Custom Report']] },
-      { k: 'rep:dailyops', t: 'Daily Ops Report', kids: Array.prototype.map.call(document.querySelectorAll('.ncr-card[data-title]'), function (c) { var t = c.getAttribute('data-title'); return ['do:' + t, t]; }) },
+      { k: 'rep:dailyops', t: 'Daily Ops Report', kids: Array.prototype.map.call(document.querySelectorAll('.ncr-card[data-title],.ncr-ops[data-title]'), function (c) { var t = c.getAttribute('data-title'); return ['do:' + t, t]; }) },
       { k: 'rep:cluster', t: 'Cluster Report', kids: Array.prototype.map.call(document.querySelectorAll('.cp-card[data-cp]'), function (c) { var s = c.querySelector('strong'); return ['cl:' + c.getAttribute('data-cp'), s ? s.textContent.trim() : c.getAttribute('data-cp')]; }) }
     ];
     list.innerHTML = groups.map(function (g) {
